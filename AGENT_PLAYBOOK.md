@@ -3,7 +3,7 @@
 Scheduled Claude sessions run this studio. Two kinds of run:
 
 - **MAKE run**, once a day at about 8:10 ET: learn, then report, research, and plan 3 videos. Put them on the Approval Board, as finished renders in `api` mode or as prompts for the owner to make in `manual` mode.
-- **POST run** at 11:30, 16:30 and 20:30 ET: post one **approved** video, if there is one.
+- **POST run** at about 11:26, 16:26 and 20:26 ET: post one **approved** video, if there is one.
 
 Nothing is ever posted without the owner's approval on the board.
 
