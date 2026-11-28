@@ -13,13 +13,13 @@
   "timezone": "America/New_York",
   "explore_share": 0.3,
   "trial_reel_share": 0.25,
-  "daily_budget_usd": 15.0,
-  "max_cost_per_video_usd": 4.0,
+  "daily_budget_usd": 8.0,
+  "max_cost_per_video_usd": 2.5,
   "higgsfield": {
     "primary_model": "bytedance/seedance-2.5/text-to-video",
     "primary_args": {
       "aspect_ratio": "9:16",
-      "resolution": "1080p",
+      "resolution": "720p",
       "generate_audio": true
     },
     "fallback_model": "kling-video/v3.0/std/text-to-video",
@@ -45,5 +45,8 @@
     "aspect": "9:16",
     "seconds": 8,
     "sound": true
-  }
+  },
+  "review_window_minutes": 60,
+  "weekly_audit_local": "Sun 18:40",
+  "push_share": 0.67
 }

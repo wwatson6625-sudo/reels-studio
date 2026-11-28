@@ -26,6 +26,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:0}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px}
 .brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
 .brand h1{font:800 22px/1 var(--display);letter-spacing:-.02em;margin:0}
@@ -49,6 +50,25 @@ h2{font:700 28px/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:bal
 .drop.busy{opacity:.6}
 .steps{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
 .subhead{font:700 19px var(--display);margin:6px 0 12px}
+.deadline{font:600 12px var(--mono);padding:6px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn)}
+.deadline.over{background:var(--ok-soft);color:var(--ok)}
+.biz-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.biz-form .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.biz-form .wide{grid-column:1/-1}
+@media (max-width:480px){.biz-form{grid-template-columns:1fr}}
+input[type=text],input[type=number],input[type=date]{font:14px var(--body);color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+.amt-in{color:var(--ok)}.amt-out{color:var(--bad)}
+.deal{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.deal-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.deal-top b{font:700 16px var(--display)}
+.pill{font:600 11px var(--mono);padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.push-hero{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+.push-hero .eyebrow{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.push-hero h3{font:800 clamp(24px,4vw,36px)/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:18px}
+.cols ul{margin:0;padding-left:18px}
+.cols li{margin-bottom:6px}
+button.mini{padding:4px 9px;font-size:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .phone{position:relative;aspect-ratio:9/16;max-width:100%;background:#000;max-height:560px}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
@@ -114,6 +134,8 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
     <a href="#schedule" data-tab="schedule">Schedule</a>
     <a href="#reports" data-tab="reports">Reports</a>
     <a href="#advice" data-tab="advice">Advice</a>
+    <a href="#strategy" data-tab="strategy">Weekly push</a>
+    <a href="#business" data-tab="business">Business</a>
   </nav>
   <label class="pause"><input type="checkbox" id="pause-toggle"> Pause posting</label>
 </div></div></header>
@@ -124,7 +146,7 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
   <section id="v-review" data-view="review">
     <div class="sec-head"><div>
       <h2>Today's videos</h2>
-      <p class="sub">Make each prompt in Higgsfield and upload the clip. Then watch it, edit the caption if you want, and approve it. Only approved videos get posted, one per slot at 11:30, 4:30 and 8:30 ET. Claude adds the hook text when it posts.</p>
+      <p class="sub">Make each prompt in Higgsfield and upload the clip. Then watch it, edit the caption if you want, and approve it. Each video has a 60-minute review window: approve, reject or ask for changes, or it auto-approves when the window closes. Videos post one per slot at about 11:26am, 4:26pm and 8:26pm ET. Claude adds the hook text when it posts.</p>
     </div></div>
     <div class="grid" id="review-grid"></div>
   </section>
@@ -161,6 +183,50 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
     </form>
     <div class="list" id="advice-list" style="margin-top:22px"></div>
   </section>
+
+  <section id="v-strategy" data-view="strategy" hidden>
+    <div class="sec-head"><div>
+      <h2>This week's push</h2>
+      <p class="sub">Every Sunday evening Claude scans what's rising across TikTok, Reels, Shorts and meme culture, checks it against our own numbers, and picks one push for the week. Two of each day's three videos follow it, and the third keeps testing.</p>
+    </div>
+    <label class="pause" for="week-pick">Week <select id="week-pick"></select></label></div>
+    <div id="strategy-body"></div>
+  </section>
+
+  <section id="v-business" data-view="business" hidden>
+    <div class="sec-head"><div>
+      <h2>Business</h2>
+      <p class="sub">Audience, money and brand deals in one place. Claude logs Higgsfield spend automatically. Add income and deals as they come in.</p>
+    </div></div>
+    <div class="tiles" id="biz-tiles"></div>
+    <div class="report">
+      <div class="panel">
+        <h3>Money</h3>
+        <form class="biz-form" id="money-form">
+          <div class="f"><label class="lbl" for="m-type">Type</label><select id="m-type"><option value="income">Income</option><option value="expense">Expense</option></select></div>
+          <div class="f"><label class="lbl" for="m-source">Source</label><select id="m-source">
+            <option>Brand deal</option><option>Affiliate</option><option>Digital product</option><option>Platform payout</option><option>Gifts / subscriptions</option><option>Higgsfield</option><option>Tools</option><option>Ads</option><option>Other</option></select></div>
+          <div class="f"><label class="lbl" for="m-amount">Amount (USD)</label><input id="m-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+          <div class="f"><label class="lbl" for="m-date">Date</label><input id="m-date" type="date"></div>
+          <div class="f wide"><label class="lbl" for="m-note">Note</label><input id="m-note" type="text" placeholder="e.g. Sponsored reel for a kitchen brand"></div>
+          <div class="f wide"><button class="go" type="submit" id="m-save">Add entry</button></div>
+        </form>
+        <div class="tbl" style="margin-top:14px"><table><thead><tr><th>Date</th><th>Source</th><th>Note</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody id="money-rows"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h3>Brand deals</h3>
+        <form class="biz-form" id="deal-form">
+          <div class="f"><label class="lbl" for="d-brand">Brand</label><input id="d-brand" type="text" placeholder="Brand name"></div>
+          <div class="f"><label class="lbl" for="d-value">Value (USD)</label><input id="d-value" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></div>
+          <div class="f"><label class="lbl" for="d-contact">Contact</label><input id="d-contact" type="text" placeholder="Name or email"></div>
+          <div class="f"><label class="lbl" for="d-stage">Stage</label><select id="d-stage"></select></div>
+          <div class="f wide"><label class="lbl" for="d-next">Next step</label><input id="d-next" type="text" placeholder="e.g. Send media kit by Friday"></div>
+          <div class="f wide"><button class="go" type="submit" id="d-save">Add deal</button></div>
+        </form>
+        <div class="list" id="deal-list" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -191,7 +257,7 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
   function notice(msg){ const n = $("#notice"); n.textContent = msg || ""; n.hidden = !msg; }
 
   // ---- tabs (hash routing)
-  const TABS = ["review","schedule","reports","advice"];
+  const TABS = ["review","schedule","reports","advice","strategy","business"];
   function route(){
     const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "review";
     document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== tab);
@@ -200,7 +266,18 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
   addEventListener("hashchange", route); route();
 
   // ---- state
-  let db = null, canWrite = true, videos = [], reports = [], advice = [], control = {};
+  let db = null, canWrite = true, videos = [], reports = [], advice = [], control = {}, strategy = [], money = [], deals = [];
+  const money$ = n => (n < 0 ? "-$" : "$") + Math.abs(Number(n) || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  function deadlineText(iso){
+    const t = Date.parse(iso || ""); if (isNaN(t)) return null;
+    const left = t - Date.now();
+    if (left <= 0) return {over: true, text: "Review window closed. Posts at the next slot unless you reject it."};
+    const m = Math.ceil(left / 60000);
+    return {over: false, text: `Auto-approves in ${m >= 60 ? Math.floor(m/60) + "h " + (m%60) + "m" : m + " min"} if you don't act`};
+  }
+  setInterval(() => document.querySelectorAll("[data-deadline]").forEach(el => {
+    const d = deadlineText(el.dataset.deadline); if (!d) return; el.textContent = d.text; el.classList.toggle("over", d.over);
+  }), 30000);
 
   function videoEl(v, small){
     const src = blob(v.asset_id);
@@ -231,6 +308,7 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
     return h("article", {class:"card"},
       h("div", {class:"phone"}, videoEl(v), chips),
       h("div", {class:"body"},
+        (() => { const d = deadlineText(v.review_deadline); return d ? h("div", {class: "deadline" + (d.over ? " over" : ""), "data-deadline": v.review_deadline}, d.text) : null; })(),
         h("p", {class:"concept"}, v.concept || v.id),
         v.rationale ? h("p", {class:"why"}, "Why this one: " + v.rationale) : null,
         h("label", {class:"lbl", for: capId}, "Caption"), cap,
@@ -265,8 +343,9 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
     box.classList.add("busy"); box.querySelector("span").textContent = "Uploading…";
     try {
       const a = await assets.upload(file);
-      await db.doc("videos/" + v.id).update({asset_id: a.id, clip_uploaded_at: new Date().toISOString(), status: "pending"});
-      toast("Clip added. Watch it below, then approve.");
+      await db.doc("videos/" + v.id).update({asset_id: a.id, clip_uploaded_at: new Date().toISOString(), status: "pending",
+        review_deadline: new Date(Date.now() + 60 * 60000).toISOString()});
+      toast("Clip added. Approve it, or it auto-approves in 60 minutes.");
     } catch (e) {
       box.classList.remove("busy"); box.querySelector("span").textContent = "Choose the clip you made";
       toast(e && e.code === "quota_exceeded" ? "The board's storage is full. Ask Claude to clear posted videos." : "Upload failed. Try again.");
@@ -401,7 +480,106 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
   });
   function renderControl(){ $("#pause-toggle").checked = !!control.paused; $("#pause-toggle").disabled = !canWrite || !db; }
 
-  function renderAll(){ renderReview(); renderSchedule(); renderReports(); renderAdvice(); renderControl(); }
+  // ---- weekly push
+  function renderStrategy(){
+    const pick = $("#week-pick"), body = $("#strategy-body");
+    const sorted = [...strategy].sort((a,b) => (b.week||"").localeCompare(a.week||""));
+    const cur = pick.value;
+    pick.replaceChildren(...sorted.map(s => h("option", {value: s.week}, s.week + (s.label ? " · " + s.label : ""))));
+    if (cur && sorted.some(s => s.week === cur)) pick.value = cur;
+    body.replaceChildren();
+    const s = sorted.find(x => x.week === pick.value) || sorted[0];
+    if (!s) { body.append(h("div", {class:"empty"}, h("b", {}, "No weekly push yet. "), "The first trend audit runs Sunday evening and sets the push for the week ahead.")); return; }
+    const list = (title, items, fn) => Array.isArray(items) && items.length ? h("div", {class:"panel"}, h("h3", {}, title), h("ul", {}, items.map(fn))) : null;
+    const txt = x => typeof x === "string" ? x : [x.name, x.desc || x.why].filter(Boolean).join(": ");
+    body.append(h("div", {class:"push-hero"},
+      h("span", {class:"eyebrow"}, "Push for " + (s.label || s.week)),
+      h("h3", {}, s.theme || "Untitled push"),
+      s.why ? h("p", {class:"sub", style:"margin:0"}, s.why) : null,
+      s.target ? h("div", {class:"meta"}, h("span", {}, "Target: " + s.target)) : null));
+    body.append(h("div", {class:"cols"},
+      list("Content pillars", s.pillars, p => h("li", {}, txt(p))),
+      list("Formats and styles", s.formats, p => h("li", {}, txt(p))),
+      list("Hooks to use", s.hooks, p => h("li", {}, txt(p))),
+      list("Example ideas", s.ideas, p => h("li", {}, txt(p))),
+      list("Avoid", s.avoid, p => h("li", {}, txt(p))),
+      list("Signals we saw", s.signals, p => h("li", {}, txt(p), safeUrl(p && p.url) ? [" ", h("a", {href: safeUrl(p.url), target:"_blank", rel:"noopener", style:"color:var(--accent)"}, "source")] : null)),
+      s.result ? h("div", {class:"panel"}, h("h3", {}, "How it went"), h("p", {style:"margin:0"}, s.result)) : null));
+  }
+  $("#week-pick").addEventListener("change", renderStrategy);
+
+  // ---- business
+  const STAGES = [["lead","Lead"],["contacted","Contacted"],["negotiating","Negotiating"],["won","Won"],["paid","Paid"],["lost","Lost"]];
+  $("#d-stage").replaceChildren(...STAGES.map(([v,l]) => h("option", {value: v}, l)));
+  try { $("#m-date").value = new Date().toISOString().slice(0,10); } catch {}
+  function renderBusiness(){
+    const month = new Date().toISOString().slice(0,7);
+    const inMonth = money.filter(m => (m.date || "").startsWith(month));
+    const inc = inMonth.filter(m => m.type === "income").reduce((a,m) => a + (Number(m.amount)||0), 0);
+    const exp = inMonth.filter(m => m.type === "expense").reduce((a,m) => a + (Number(m.amount)||0), 0);
+    const allInc = money.filter(m => m.type === "income").reduce((a,m) => a + (Number(m.amount)||0), 0);
+    const open = deals.filter(d => ["lead","contacted","negotiating","won"].includes(d.stage)).reduce((a,d) => a + (Number(d.value)||0), 0);
+    const r = [...reports].sort((a,b) => (b.date||"").localeCompare(a.date||""))[0] || {};
+    const tile = (k, v, d) => h("div", {class:"tile"}, h("div", {class:"k"}, k), h("div", {class:"v"}, v), d ? h("div", {class:"d"}, d) : null);
+    $("#biz-tiles").replaceChildren(
+      tile("Followers", fmt(r.followers), r.followers_7d_change != null ? (r.followers_7d_change >= 0 ? "+" : "") + fmt(r.followers_7d_change) + " this week" : "from the latest report"),
+      tile("Views · 7 days", fmt(r.views_7d), "Instagram Reels"),
+      tile("Income · this month", money$(inc), "all time " + money$(allInc)),
+      tile("Costs · this month", money$(exp), "Higgsfield and tools"),
+      tile("Profit · this month", money$(inc - exp), inc - exp >= 0 ? "in the green" : "still investing"),
+      tile("Open deals", money$(open), deals.filter(d => ["lead","contacted","negotiating"].includes(d.stage)).length + " in progress"));
+    const rows = $("#money-rows"); rows.replaceChildren();
+    const ms = [...money].sort((a,b) => (b.date||"").localeCompare(a.date||"")).slice(0, 60);
+    if (!ms.length) rows.append(h("tr", {}, h("td", {colspan: 5, style:"color:var(--muted)"}, "No entries yet. Claude adds Higgsfield spend each morning. Add income here when it comes in.")));
+    ms.forEach(m => rows.append(h("tr", {},
+      h("td", {style:"white-space:nowrap"}, m.date || ""), h("td", {}, m.source || ""), h("td", {}, m.note || ""),
+      h("td", {class: "n " + (m.type === "income" ? "amt-in" : "amt-out")}, (m.type === "income" ? "+" : "−") + money$(m.amount).replace("-", "")),
+      h("td", {}, m.auto ? h("span", {class:"pill"}, "auto") : delBtn("money/" + m.id)))));
+    const dl = $("#deal-list"); dl.replaceChildren();
+    const ds = [...deals].sort((a,b) => STAGES.findIndex(s => s[0] === a.stage) - STAGES.findIndex(s => s[0] === b.stage) || (b.created_at||"").localeCompare(a.created_at||""));
+    if (!ds.length) dl.append(h("div", {class:"empty"}, "No deals yet. Brands usually reach out by DM or email once Reels start getting tens of thousands of views. Log each one here so nothing slips."));
+    ds.forEach(d => {
+      const sel = h("select", {id: "stage-" + d.id, "aria-label": "Stage for " + (d.brand || "deal"), disabled: !canWrite || null}, ...STAGES.map(([v,l]) => h("option", {value: v}, l)));
+      sel.value = d.stage || "lead";
+      sel.addEventListener("change", async () => { try { await db.doc("deals/" + d.id).update({stage: sel.value, updated_at: new Date().toISOString()}); toast("Stage updated."); } catch { toast("Couldn't update. Try again."); } });
+      dl.append(h("div", {class:"deal"},
+        h("div", {class:"deal-top"}, h("b", {}, d.brand || "Unnamed brand"), h("span", {style:"font:600 15px var(--mono)"}, money$(d.value))),
+        h("div", {class:"meta"}, d.contact ? h("span", {}, d.contact) : null, d.next_step ? h("span", {}, "Next: " + d.next_step) : null),
+        h("div", {class:"actions"}, sel, delBtn("deals/" + d.id))));
+    });
+  }
+  function delBtn(path){
+    const b = h("button", {type:"button", class:"ghost mini", disabled: !canWrite || null}, "Delete");
+    b.addEventListener("click", async () => {
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Delete"; }, 3000); return; }
+      try { await db.doc(path).delete(); toast("Deleted."); } catch { toast("Couldn't delete. Try again."); }
+    });
+    return b;
+  }
+  $("#money-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const amount = parseFloat($("#m-amount").value);
+    if (!db || !(amount > 0)) { toast("Enter an amount above zero."); return; }
+    $("#m-save").disabled = true;
+    try {
+      await db.collection("money").add({type: $("#m-type").value, source: $("#m-source").value, amount: Math.round(amount * 100) / 100,
+        date: $("#m-date").value || new Date().toISOString().slice(0,10), note: $("#m-note").value.trim(), created_at: new Date().toISOString()});
+      $("#m-amount").value = ""; $("#m-note").value = ""; toast("Entry added.");
+    } catch { toast("Couldn't save. Try again."); } finally { $("#m-save").disabled = !canWrite; }
+  });
+  $("#deal-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const brand = $("#d-brand").value.trim();
+    if (!db || !brand) { toast("Add the brand's name."); return; }
+    $("#d-save").disabled = true;
+    try {
+      await db.collection("deals").add({brand, value: parseFloat($("#d-value").value) || 0, contact: $("#d-contact").value.trim(),
+        stage: $("#d-stage").value, next_step: $("#d-next").value.trim(), created_at: new Date().toISOString()});
+      ["#d-brand","#d-value","#d-contact","#d-next"].forEach(s => $(s).value = ""); toast("Deal added.");
+    } catch { toast("Couldn't save. Try again."); } finally { $("#d-save").disabled = !canWrite; }
+  });
+
+  function renderAll(){ renderReview(); renderSchedule(); renderReports(); renderAdvice(); renderControl(); renderStrategy(); renderBusiness(); }
   renderAll();
 
   (async () => {
@@ -414,9 +592,12 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
     const done = () => { clearTimeout(timer); if (!$("#notice").textContent.startsWith("You can")) notice(""); };
     const onErr = () => { clearTimeout(timer); notice("Lost the connection to the studio's data. Reload the page to reconnect."); };
     db.collection("videos").onSnapshot(s => { videos = s.docs.map(d => ({id: d.id, ...d.data()})); if (!s.metadata.fromCache) done(); renderReview(); renderSchedule(); }, onErr);
-    db.collection("reports").onSnapshot(s => { reports = s.docs.map(d => ({date: d.id, ...d.data()})); renderReports(); }, onErr);
+    db.collection("reports").onSnapshot(s => { reports = s.docs.map(d => ({date: d.id, ...d.data()})); renderReports(); renderBusiness(); }, onErr);
     db.collection("advice").onSnapshot(s => { advice = s.docs.map(d => ({id: d.id, ...d.data()})); renderAdvice(); }, onErr);
     db.doc("settings/control").onSnapshot(s => { control = s.exists ? s.data() : {}; renderControl(); }, onErr);
+    db.collection("strategy").onSnapshot(s => { strategy = s.docs.map(d => ({week: d.id, ...d.data()})); renderStrategy(); }, onErr);
+    db.collection("money").onSnapshot(s => { money = s.docs.map(d => ({id: d.id, ...d.data()})); renderBusiness(); }, onErr);
+    db.collection("deals").onSnapshot(s => { deals = s.docs.map(d => ({id: d.id, ...d.data()})); renderBusiness(); }, onErr);
     renderAll();
   })();
 })();
