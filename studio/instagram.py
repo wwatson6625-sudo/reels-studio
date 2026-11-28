@@ -56,6 +56,31 @@ class Instagram:
             body["trial_params"] = {"graduation_strategy": "SS_PERFORMANCE"}
         return self._call("POST", f"{self.user_id}/media", **body)["id"]
 
+    def create_reel_upload(self, path, caption: str, trial: bool = False, thumb_offset_ms: int = 1500) -> str:
+        """Resumable upload: send the local file straight to Meta (no public hosting needed).
+        Needs the token saved for rupload.facebook.com as well as graph.facebook.com."""
+        from pathlib import Path
+        cfg = settings()["instagram"]
+        body = {"media_type": "REELS", "upload_type": "resumable", "caption": caption,
+                "share_to_feed": cfg["share_to_feed"], "is_ai_generated": cfg["is_ai_generated"],
+                "thumb_offset": thumb_offset_ms}
+        if trial:
+            body["trial_params"] = {"graduation_strategy": "SS_PERFORMANCE"}
+        res = self._call("POST", f"{self.user_id}/media", **body)
+        cid, uri = res["id"], res.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{self.v}/{res['id']}"
+        data = Path(path).read_bytes()
+        r = requests.post(uri, data=data, timeout=600, headers={
+            "Authorization": f"Bearer {self.token}", "offset": "0", "file_size": str(len(data))})
+        out = r.json() if r.content else {}
+        if r.status_code >= 400 or not out.get("success"):
+            raise InstagramError(f"upload failed {r.status_code}: {json.dumps(out)[:400]}")
+        return cid
+
+    def post_reel_file(self, path, caption: str, trial: bool = False) -> dict:
+        cid = self.create_reel_upload(path, caption, trial)
+        self.wait_container(cid)
+        return self.publish(cid)
+
     def wait_container(self, container_id: str, timeout_s: int = 600) -> None:
         deadline = time.time() + timeout_s
         while time.time() < deadline:
@@ -65,7 +90,7 @@ class Instagram:
                 return
             if code in ("ERROR", "EXPIRED"):
                 raise InstagramError(f"container {container_id} {code}: {st.get('status')}")
-            time.sleep(20)
+            time.sleep(10)
         raise InstagramError(f"container {container_id} not ready after {timeout_s}s")
 
     def publish(self, container_id: str) -> dict:

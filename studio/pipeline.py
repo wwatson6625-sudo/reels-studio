@@ -171,7 +171,6 @@ def publish(pid: str, video: Path, caption: str | None = None, trial: bool | Non
     raw=True: the file is an unedited clip; format it and burn in the hook text first."""
     if raw:
         video, cover = finish_raw(pid, video, hook_text)
-    from .higgsfield import Higgsfield
     from .instagram import Instagram
     st = Store()
     rec = st.get(pid) or {"id": pid}
@@ -184,12 +183,7 @@ def publish(pid: str, video: Path, caption: str | None = None, trial: bool | Non
         raise SystemExit("No caption.")
     trial = rec.get("trial", False) if trial is None else trial
     info = edit.probe(video)
-    hf = Higgsfield()
-    video_url = hf.upload(video, "video/mp4")
-    cover_url = None
-    if cover and cover.exists():
-        cover_url = hf.upload(cover, "image/jpeg")
-    pub = Instagram().post_reel(video_url, caption, cover_url, trial=trial)
+    pub = Instagram().post_reel_file(video, caption, trial=trial)
     rec.update(status="published", published_at=now_iso(), slot=current_slot(), caption=caption,
                trial=trial, duration_s=rec.get("duration_s") or round(info["duration"], 2), **pub)
     st.upsert(rec)
