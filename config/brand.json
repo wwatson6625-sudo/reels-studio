@@ -1,6 +1,5 @@
 {
   "brand": "Physics Off",
-  "handle_options": ["physics.off", "physicsoff.asmr", "the.physics.off"],
   "display_name": "Physics Off | Impossible ASMR",
   "bio": "where physics takes the day off 🫧\nimpossible satisfying videos, daily\n🔊 sound on",
   "positioning": "Hyper-real, impossible satisfying clips with crisp native ASMR sound. Nothing in the frame should be physically possible, but everything must look and sound real. No faces, no language barrier, built to loop and to be sent to a friend.",
@@ -45,5 +44,6 @@
   "hook_overlay_rules": [
     "Optional on-screen text for the first 2 seconds, max 6 words",
     "Phrased as a challenge or a question: 'wait for the inside', 'this should not be possible', 'which one would you pick?'"
-  ]
+  ],
+  "handle": "physicsoff.daily"
 }

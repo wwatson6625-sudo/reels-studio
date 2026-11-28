@@ -23,7 +23,7 @@ These steps need a human. Instagram and Meta don't allow bots to create accounts
 3. Create an API key. You get a **key ID** and a **secret**.
 4. Give it to Claude through the secure form. Never paste it in chat.
 
-## 3. Instagram API token (Instagram API with Instagram Login)
+## 3. Instagram API token (Facebook login, system user token)
 1. Go to https://developers.facebook.com, choose **My Apps → Create app**, and pick the **Business** type.
 2. Add the **Instagram** product, then choose **API setup with Instagram login**.
 3. Under **Generate access tokens**, add your new Instagram account and log in.

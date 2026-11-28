@@ -1,7 +1,7 @@
 {
   "board_url": "https://claude.ai/artifact/6xrNofE5SeANKNHnrwVQJ2",
   "ids": {
-    "IG_USER_ID": ""
+    "IG_USER_ID": "17841451208785995"
   },
   "posts_per_day": 3,
   "post_slots_local": [
@@ -31,7 +31,8 @@
   "instagram": {
     "api_version": "v27.0",
     "share_to_feed": true,
-    "is_ai_generated": true
+    "is_ai_generated": true,
+    "host": "graph.facebook.com"
   },
   "analytics": {
     "min_age_hours": 24,

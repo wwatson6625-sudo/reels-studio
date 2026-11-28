@@ -1,4 +1,9 @@
-"""Instagram API with Instagram Login (graph.instagram.com): publish Reels, read insights, refresh token."""
+"""Instagram Graph API: publish Reels, read insights.
+
+Works with either login flavour (settings.instagram.host):
+  graph.facebook.com  - Facebook Login, token starts with EAA (IG account linked to a Facebook Page)
+  graph.instagram.com - Instagram Login, token starts with IGAA
+"""
 from __future__ import annotations
 
 import json
@@ -8,7 +13,6 @@ import requests
 
 from .common import env, settings
 
-HOST = "https://graph.instagram.com"
 REEL_METRICS = ["views", "reach", "likes", "comments", "shares", "saved", "total_interactions",
                 "ig_reels_avg_watch_time", "ig_reels_video_view_total_time", "reels_skip_rate"]
 
@@ -19,12 +23,14 @@ class InstagramError(RuntimeError):
 
 class Instagram:
     def __init__(self):
-        self.v = settings()["instagram"]["api_version"]
+        cfg = settings()["instagram"]
+        self.v = cfg["api_version"]
+        self.host = "https://" + cfg.get("host", "graph.facebook.com")
         self.token = env("IG_ACCESS_TOKEN")
         self.user_id = env("IG_USER_ID")
 
     def _call(self, method: str, path: str, **params) -> dict:
-        url = f"{HOST}/{self.v}/{path}" if not path.startswith("refresh") else f"{HOST}/{path}"
+        url = f"{self.host}/{self.v}/{path}"
         headers = {"Authorization": f"Bearer {self.token}"}
         r = requests.request(method, url, headers=headers,
                              params=params if method == "GET" else None,
@@ -91,11 +97,8 @@ class Instagram:
         return out
 
     def account(self) -> dict:
-        return self._call("GET", "me", fields="user_id,username,followers_count,media_count")
+        return self._call("GET", self.user_id, fields="username,followers_count,media_count")
 
-    def refresh_token(self) -> dict:
-        """Long-lived tokens last 60 days; refresh extends them. Returns {access_token, expires_in}."""
-        r = requests.get(f"{HOST}/refresh_access_token",
-                         params={"grant_type": "ig_refresh_token", "access_token": self.token}, timeout=60)
-        r.raise_for_status()
-        return r.json()
+    def token_info(self) -> dict:
+        """Which account the token can reach (sanity check during setup)."""
+        return self._call("GET", self.user_id, fields="id,username,name")
