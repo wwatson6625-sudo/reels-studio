@@ -1,0 +1,38 @@
+[
+  {
+    "id": "glass-kiwi-cut",
+    "format": "impossible_cut",
+    "hook_style": "wait_for",
+    "concept": "A kiwi made of translucent green glass is sliced; inside, seeds are tiny black pearls that spill out",
+    "prompt": "Extreme macro, photoreal. A chef's knife slowly slices through a kiwi fruit made entirely of translucent green glass, resting on a dark walnut cutting board. The glass splits cleanly with a crisp crackling sound, revealing an interior of glowing green glass with tiny black pearls as seeds that roll out and click on the wood. Soft key light from the left, shallow depth of field, locked-off camera, vertical framing, subject centered. Close-mic ASMR sound: glass crackle, pearls clicking. No people's faces, no text.",
+    "hook_text": "wait for the seeds",
+    "caption": "this kiwi should not exist 🥝\nwould you eat it? 👇\n#asmr #satisfying #impossiblephysics #glassfruit #aivideo",
+    "duration": 8,
+    "trial": false,
+    "rationale": "Glass-fruit cutting ASMR is a proven evergreen satisfying format; pearl seeds add a reveal at ~5s to hold watch time."
+  },
+  {
+    "id": "liquid-gold-honey-pour",
+    "format": "material_swap",
+    "hook_style": "should_not",
+    "concept": "Honey dipper pours molten liquid gold onto a stack of pancakes, which turn to gold where it lands",
+    "prompt": "Photoreal macro food shot. A wooden honey dipper drizzles thick molten liquid gold onto a stack of fluffy pancakes on a white plate. Wherever the gold lands, the pancake surface turns into polished solid gold with a soft metallic tink. Warm morning window light, steam rising, shallow depth of field, slow push-in, vertical framing. Close-mic ASMR: viscous pour, metallic tinks. No faces, no text.",
+    "hook_text": "this is not honey",
+    "caption": "breakfast for billionaires 🥞\nsend this to someone who'd try a bite\n#asmr #satisfying #impossiblephysics #liquidgold #aivideo",
+    "duration": 8,
+    "trial": true,
+    "rationale": "Material swap with a transformation payoff; send-bait CTA to test sends/reach. Trial reel to test on non-followers."
+  },
+  {
+    "id": "teacup-snowglobe-city",
+    "format": "tiny_world",
+    "hook_style": "question",
+    "concept": "A porcelain teacup holds a tiny snowy city; a spoon stirs and the snow swirls like a snow globe",
+    "prompt": "Photoreal macro. A porcelain teacup on a saucer contains a miniature snowy European city with glowing windows instead of tea. A silver spoon gently stirs, and snowflakes swirl around the tiny rooftops like a snow globe, a tiny tram moves along a street. Cozy evening lamp light, bokeh fairy lights in background, locked-off camera, vertical framing. Soft ASMR: spoon clink on porcelain, gentle whoosh of snow. No faces, no text.",
+    "hook_text": "would you live here?",
+    "caption": "the coziest city fits in a teacup ☕\nwhich city should be next? 👇\n#asmr #satisfying #tinyworld #miniature #aivideo",
+    "duration": 8,
+    "trial": false,
+    "rationale": "Seasonal (late Nov, winter coziness) plus a comment prompt that can seed a series from viewer replies."
+  }
+]

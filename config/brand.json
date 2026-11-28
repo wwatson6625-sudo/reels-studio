@@ -1,0 +1,49 @@
+{
+  "brand": "Physics Off",
+  "handle_options": ["physics.off", "physicsoff.asmr", "the.physics.off"],
+  "display_name": "Physics Off | Impossible ASMR",
+  "bio": "where physics takes the day off 🫧\nimpossible satisfying videos, daily\n🔊 sound on",
+  "positioning": "Hyper-real, impossible satisfying clips with crisp native ASMR sound. Nothing in the frame should be physically possible, but everything must look and sound real. No faces, no language barrier, built to loop and to be sent to a friend.",
+  "visual_bible": {
+    "look": "photoreal macro, shallow depth of field, soft key light, clean seamless background or tidy real-world surface, rich saturated but tasteful color",
+    "camera": "locked-off or very slow push-in, subject centered in the vertical frame, action begins in the first second",
+    "sound": "crisp close-mic ASMR foley that matches the material: glass crackle, crunch, squish, pour, snap. No music, no voice",
+    "avoid": "faces, text in the generated image, logos, brands, gore, real people, celebrities, copyrighted characters, anything unsafe to imitate"
+  },
+  "formats": {
+    "impossible_cut": {
+      "desc": "A knife slices an object made of an impossible material (glass kiwi, lava cake that is actual lava, cloud bread made of cloud, crystal geode orange). The inside reveals a surprise.",
+      "duration": 8
+    },
+    "material_swap": {
+      "desc": "An everyday action with the wrong material: pouring honey that is liquid gold, stepping on moss that is green jelly, squeezing a sponge that is a soap bubble.",
+      "duration": 8
+    },
+    "tiny_world": {
+      "desc": "A miniature world inside something ordinary: a city inside a snow globe teacup, a waterfall inside a lightbulb, a forest growing in a coffee cup in time-lapse.",
+      "duration": 8
+    },
+    "perfect_loop": {
+      "desc": "A satisfying process engineered to loop seamlessly: marbles rolling through an impossible track that returns to start, a ribbon of paint folding into itself.",
+      "duration": 6
+    },
+    "would_you": {
+      "desc": "Two impossible objects side by side being cut, crushed or squished; caption asks viewers to pick one. Designed for comments.",
+      "duration": 8
+    },
+    "trend_remix": {
+      "desc": "An impossible-physics twist on whatever AI video trend is spreading this week (from the trend brief), kept on-brand: no real people, no copyrighted characters.",
+      "duration": 8
+    }
+  },
+  "caption_rules": [
+    "First line is a curiosity hook of 3 to 8 words, never a description of what they will see",
+    "Second line is one call to action: a question to comment on, or 'send this to someone who...'",
+    "3 to 5 hashtags, lower case, mix of broad (#asmr #satisfying) and niche (#impossiblephysics)",
+    "Under 220 characters total, max 2 emoji"
+  ],
+  "hook_overlay_rules": [
+    "Optional on-screen text for the first 2 seconds, max 6 words",
+    "Phrased as a challenge or a question: 'wait for the inside', 'this should not be possible', 'which one would you pick?'"
+  ]
+}
