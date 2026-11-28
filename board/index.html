@@ -1,0 +1,369 @@
+<title>Physics Off Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a review bay. Sticky tab bar, then a grid of 9:16 "phones" with the decision controls under each. */
+:root{
+  --bg:#EEF2F3; --surface:#FFFFFF; --sunk:#E3E9EB; --ink:#0F1A1D; --muted:#5A6B70; --line:#D2DCDF;
+  --accent:#0B7A73; --accent-ink:#FFFFFF; --accent-soft:#D3EEEB;
+  --ok:#1F7A3A; --ok-soft:#DCF1E2; --warn:#9A5B00; --warn-soft:#FBEBD0; --bad:#B3261E; --bad-soft:#F8DCDA;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C1214; --surface:#141C1F; --sunk:#0F1719; --ink:#E6EEF0; --muted:#8FA2A7;
+  --line:#253236; --accent:#3CC7B8; --accent-ink:#04211E; --accent-soft:#12312E;
+  --ok:#5BD07E; --ok-soft:#133020; --warn:#F2B35B; --warn-soft:#33260F; --bad:#FF8A80; --bad-soft:#3A1715; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1214; --surface:#141C1F; --sunk:#0F1719; --ink:#E6EEF0; --muted:#8FA2A7;
+  --line:#253236; --accent:#3CC7B8; --accent-ink:#04211E; --accent-soft:#12312E;
+  --ok:#5BD07E; --ok-soft:#133020; --warn:#F2B35B; --warn-soft:#33260F; --bad:#FF8A80; --bad-soft:#3A1715; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand h1{font:800 22px/1 var(--display);letter-spacing:-.02em;margin:0}
+.brand span{font:500 12px var(--mono);color:var(--muted)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{font:600 14px var(--body);color:var(--muted);text-decoration:none;padding:7px 12px;border-radius:999px;display:flex;gap:6px;align-items:center}
+nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+nav a:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.count{font:600 11px var(--mono);background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px}
+.pause{display:flex;align-items:center;gap:8px;font:500 13px var(--body);color:var(--muted)}
+.notice{margin-top:16px;padding:10px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:14px}
+section{padding-top:28px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:18px}
+h2{font:700 28px/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.phone{position:relative;aspect-ratio:9/16;max-width:100%;background:#000;max-height:560px}
+.phone video{width:100%;height:100%;object-fit:cover;display:block}
+.phone .ph{position:absolute;inset:0;display:grid;place-items:center;color:#9aa;font:500 13px var(--mono)}
+.chips{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.chip{font:600 11px var(--mono);padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;letter-spacing:.02em}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.concept{font-weight:600;margin:0}
+.why{color:var(--muted);font-size:13px;margin:0}
+label.lbl{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+textarea{width:100%;font:14px/1.45 var(--body);color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:9px 10px;resize:vertical}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 14px var(--body);border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1}
+button.ghost{background:transparent}
+.state{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--mono);padding:4px 9px;border-radius:999px;width:fit-content}
+.s-pending{background:var(--sunk);color:var(--muted)}
+.s-approved{background:var(--ok-soft);color:var(--ok)}
+.s-changes{background:var(--warn-soft);color:var(--warn)}
+.s-rejected{background:var(--bad-soft);color:var(--bad)}
+.s-posted{background:var(--accent-soft);color:var(--accent)}
+.s-failed{background:var(--bad-soft);color:var(--bad)}
+.meta{display:flex;gap:12px;flex-wrap:wrap;font:12px var(--mono);color:var(--muted)}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:28px;color:var(--muted);text-align:left;max-width:640px}
+.empty b{color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.row .thumb{width:64px;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:#000}
+.row .thumb video{width:100%;height:100%;object-fit:cover}
+.row .t{min-width:0}
+.row .t p{margin:0;overflow-wrap:anywhere}
+.row a{color:var(--accent);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tile .k{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tile .v{font:700 28px/1.15 var(--display);font-variant-numeric:tabular-nums;margin-top:4px}
+.tile .d{font:12px var(--mono);color:var(--muted)}
+.report{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;margin-top:22px}
+@media (max-width:820px){.report{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.panel h3{font:700 17px var(--display);margin:0 0 10px}
+.prose p{margin:0 0 10px;max-width:68ch}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.n{text-align:right;font-family:var(--mono)}
+.spark{width:100%;height:80px;display:block}
+select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.advice-form{display:flex;flex-direction:column;gap:10px;max-width:720px}
+.advice-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.advice-item p{margin:0}
+.reply{margin-top:8px;padding-left:12px;border-left:3px solid var(--accent);color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}.card:hover{border-color:var(--muted)}}
+</style>
+
+<header class="top"><div class="wrap"><div class="bar">
+  <div class="brand"><h1>Physics Off</h1><span>studio · @physics.off</span></div>
+  <nav aria-label="Sections">
+    <a href="#review" data-tab="review">Review <span class="count" id="c-review" hidden>0</span></a>
+    <a href="#schedule" data-tab="schedule">Schedule</a>
+    <a href="#reports" data-tab="reports">Reports</a>
+    <a href="#advice" data-tab="advice">Advice</a>
+  </nav>
+  <label class="pause"><input type="checkbox" id="pause-toggle"> Pause posting</label>
+</div></div></header>
+
+<main class="wrap">
+  <div class="notice" id="notice" hidden></div>
+
+  <section id="v-review" data-view="review">
+    <div class="sec-head"><div>
+      <h2>Ready for review</h2>
+      <p class="sub">Watch each video, edit the caption if you want, then approve it, ask for changes, or reject it. Only approved videos get posted, one per slot at 11:30, 4:30 and 8:30 ET.</p>
+    </div></div>
+    <div class="grid" id="review-grid"></div>
+  </section>
+
+  <section id="v-schedule" data-view="schedule" hidden>
+    <div class="sec-head"><div>
+      <h2>Posting schedule</h2>
+      <p class="sub">Approved videos go out oldest first. You can pull one back to review until it posts.</p>
+    </div></div>
+    <h3 style="font:700 17px var(--display);margin:0 0 10px">Up next</h3>
+    <div class="list" id="next-list"></div>
+    <h3 style="font:700 17px var(--display);margin:26px 0 10px">Posted and decided</h3>
+    <div class="list" id="done-list"></div>
+  </section>
+
+  <section id="v-reports" data-view="reports" hidden>
+    <div class="sec-head"><div>
+      <h2>Analytics report</h2>
+      <p class="sub" id="report-sub">Written every morning from Instagram insights, before the day's videos are made.</p>
+    </div>
+    <label class="pause" for="report-pick">Day <select id="report-pick"></select></label></div>
+    <div id="report-body"></div>
+  </section>
+
+  <section id="v-advice" data-view="advice" hidden>
+    <div class="sec-head"><div>
+      <h2>Advice for Claude</h2>
+      <p class="sub">Tell the studio what to make more or less of, ideas to try, or rules to follow. Claude reads new notes every morning before planning, then replies here with what it changed.</p>
+    </div></div>
+    <form class="advice-form" id="advice-form">
+      <label class="lbl" for="advice-text">New note</label>
+      <textarea id="advice-text" rows="3" placeholder="e.g. More food videos, fewer tiny worlds. Try a series where every fruit is a different gemstone."></textarea>
+      <div class="actions"><button class="go" type="submit" id="advice-send" style="flex:0 0 auto">Send to Claude</button></div>
+    </form>
+    <div class="list" id="advice-list" style="margin-top:22px"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  };
+  const fmt = n => n == null ? "—" : Number(n).toLocaleString();
+  const pct = n => n == null ? "—" : (n * 100).toFixed(n < 0.1 ? 2 : 1) + "%";
+  const when = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); };
+  const safeUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
+  const blob = id => typeof id === "string" && /^[0-9a-f]{32}$/.test(id) ? "/_blob/" + id : null;
+  const STATE_LABEL = {pending:"Needs review", approved:"Approved", changes:"Changes asked", rejected:"Rejected", posted:"Posted", failed:"Failed"};
+
+  let toastT;
+  function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+  function notice(msg){ const n = $("#notice"); n.textContent = msg || ""; n.hidden = !msg; }
+
+  // ---- tabs (hash routing)
+  const TABS = ["review","schedule","reports","advice"];
+  function route(){
+    const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "review";
+    document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== tab);
+    document.querySelectorAll("nav a").forEach(a => { if (a.dataset.tab !== tab) a.removeAttribute("aria-current"); else a.setAttribute("aria-current","page"); });
+  }
+  addEventListener("hashchange", route); route();
+
+  // ---- state
+  let db = null, canWrite = true, videos = [], reports = [], advice = [], control = {};
+
+  function videoEl(v, small){
+    const src = blob(v.asset_id);
+    if (!src) return h("div", {class:"ph"}, "video uploading…");
+    return h("video", {src, controls: !small, muted: small, playsinline: true, preload: "metadata", loop: true,
+      poster: blob(v.cover_asset_id) || undefined});
+  }
+  function stateChip(s){ return h("span", {class:"state s-" + (s || "pending")}, STATE_LABEL[s] || s); }
+
+  async function decide(v, status, extra = {}){
+    if (!db) return;
+    try {
+      await db.doc("videos/" + v.id).update({status, decided_at: new Date().toISOString(), ...extra});
+      toast({approved:"Approved. It will post at the next slot.", changes:"Sent back with your notes.", rejected:"Rejected.", pending:"Moved back to review."}[status] || "Saved");
+    } catch (e) {
+      if (e && e.code === "invalid_argument") { canWrite = false; renderAll(); notice("You can view this board but not change it."); }
+      else toast("Couldn't save. Check your connection and try again.");
+    }
+  }
+
+  function reviewCard(v){
+    const capId = "cap-" + v.id, noteId = "note-" + v.id;
+    const cap = h("textarea", {id: capId, rows: 4}); cap.value = v.caption || "";
+    const note = h("textarea", {id: noteId, rows: 2, placeholder: "What should change? (needed for changes or reject)"});
+    const chips = h("div", {class:"chips"}, h("span",{class:"chip"}, (v.format||"").replace(/_/g," ")),
+      v.trial ? h("span",{class:"chip"}, "trial reel") : null, v.hook_text ? h("span",{class:"chip"}, "“" + v.hook_text + "”") : null);
+    const btn = (label, cls, fn) => h("button", {type:"button", class: cls, disabled: !canWrite || null, onclick: fn}, label);
+    return h("article", {class:"card"},
+      h("div", {class:"phone"}, videoEl(v), chips),
+      h("div", {class:"body"},
+        h("p", {class:"concept"}, v.concept || v.id),
+        v.rationale ? h("p", {class:"why"}, "Why this one: " + v.rationale) : null,
+        h("label", {class:"lbl", for: capId}, "Caption"), cap,
+        h("label", {class:"lbl", for: noteId}, "Your note"), note,
+        h("div", {class:"actions"},
+          btn("Approve", "go", () => decide(v, "approved", {caption: cap.value.trim() || v.caption, note: note.value.trim()})),
+          btn("Ask for changes", "", () => { if (!note.value.trim()) { note.focus(); toast("Add a note saying what to change."); return; } decide(v, "changes", {note: note.value.trim(), caption: cap.value.trim() || v.caption}); }),
+          btn("Reject", "ghost", () => decide(v, "rejected", {note: note.value.trim()}))),
+        h("div", {class:"meta"}, h("span", {}, when(v.created_at)), v.duration_s ? h("span", {}, v.duration_s + "s") : null,
+          v.cost_usd != null ? h("span", {}, "$" + Number(v.cost_usd).toFixed(2)) : null)));
+  }
+
+  function row(v, actions){
+    const link = safeUrl(v.permalink);
+    return h("div", {class:"row"},
+      h("div", {class:"thumb"}, videoEl(v, true)),
+      h("div", {class:"t"},
+        h("p", {style:"font-weight:600"}, v.concept || v.id),
+        h("div", {class:"meta"}, stateChip(v.status), h("span", {}, when(v.posted_at || v.decided_at)),
+          v.note ? h("span", {}, "note: " + v.note) : null, v.error ? h("span", {}, v.error) : null)),
+      h("div", {class:"actions"}, link ? h("a", {href: link, target:"_blank", rel:"noopener"}, "Open on Instagram") : null, actions));
+  }
+
+  function renderReview(){
+    const pend = videos.filter(v => v.status === "pending").sort((a,b) => (a.created_at||"").localeCompare(b.created_at||""));
+    const c = $("#c-review"); c.textContent = pend.length; c.hidden = !pend.length;
+    const g = $("#review-grid"); g.replaceChildren();
+    if (!pend.length) g.append(h("div", {class:"empty"}, h("b", {}, "Nothing to review right now. "),
+      "Each morning Claude makes the day's 3 videos and they show up here. Approve them before 11:30 ET to keep all three posting slots filled."));
+    else pend.forEach(v => g.append(reviewCard(v)));
+  }
+  function renderSchedule(){
+    const next = videos.filter(v => v.status === "approved").sort((a,b) => (a.decided_at||"").localeCompare(b.decided_at||""));
+    const done = videos.filter(v => ["posted","rejected","changes","failed"].includes(v.status))
+      .sort((a,b) => (b.posted_at||b.decided_at||"").localeCompare(a.posted_at||a.decided_at||"")).slice(0, 40);
+    const nl = $("#next-list"); nl.replaceChildren();
+    if (!next.length) nl.append(h("div", {class:"empty"}, "No approved videos waiting. Approve some on the Review tab."));
+    next.forEach(v => nl.append(row(v, h("button", {type:"button", class:"ghost", disabled: !canWrite || null, onclick: () => decide(v, "pending")}, "Pull back"))));
+    const dl = $("#done-list"); dl.replaceChildren();
+    if (!done.length) dl.append(h("div", {class:"empty"}, "Posted videos and your past decisions will be listed here."));
+    done.forEach(v => dl.append(row(v)));
+  }
+
+  function spark(hist){
+    const pts = (hist || []).filter(p => typeof p.followers === "number");
+    if (pts.length < 2) return h("p", {class:"why"}, "The follower trend line appears after two days of data.");
+    const W = 600, H = 80, P = 6, ys = pts.map(p => p.followers), lo = Math.min(...ys), hi = Math.max(...ys) || 1;
+    const x = i => P + i * (W - 2*P) / (pts.length - 1), y = v => H - P - (hi === lo ? .5 : (v - lo)/(hi - lo)) * (H - 2*P);
+    const d = pts.map((p,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.followers).toFixed(1)).join(" ");
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class","spark"); svg.setAttribute("role","img");
+    svg.setAttribute("aria-label", `Followers from ${lo} to ${ys[ys.length-1]}`);
+    const area = document.createElementNS(ns,"path"); area.setAttribute("d", d + ` L${x(pts.length-1)} ${H-P} L${x(0)} ${H-P} Z`);
+    area.setAttribute("fill","var(--accent-soft)"); svg.append(area);
+    const line = document.createElementNS(ns,"path"); line.setAttribute("d", d); line.setAttribute("fill","none");
+    line.setAttribute("stroke","var(--accent)"); line.setAttribute("stroke-width","2.5"); svg.append(line);
+    const dot = document.createElementNS(ns,"circle"); dot.setAttribute("cx", x(pts.length-1)); dot.setAttribute("cy", y(ys[ys.length-1]));
+    dot.setAttribute("r","4"); dot.setAttribute("fill","var(--accent)"); svg.append(dot);
+    return svg;
+  }
+
+  function renderReports(){
+    const pick = $("#report-pick"), body = $("#report-body"), sorted = [...reports].sort((a,b) => (b.date||"").localeCompare(a.date||""));
+    const cur = pick.value;
+    pick.replaceChildren(...sorted.map(r => h("option", {value: r.date}, r.date)));
+    if (cur && sorted.some(r => r.date === cur)) pick.value = cur;
+    body.replaceChildren();
+    const r = sorted.find(x => x.date === pick.value) || sorted[0];
+    if (!r) { body.append(h("div", {class:"empty"}, h("b", {}, "No report yet. "), "The first one is written the morning after the first videos post. Instagram needs about a day to gather stats.")); return; }
+    const chg = r.followers_7d_change;
+    const tile = (k, v, d) => h("div", {class:"tile"}, h("div", {class:"k"}, k), h("div", {class:"v"}, v), d ? h("div", {class:"d"}, d) : null);
+    body.append(h("div", {class:"tiles"},
+      tile("Followers", fmt(r.followers), chg == null ? null : (chg >= 0 ? "+" : "") + fmt(chg) + " this week"),
+      tile("Views · 7 days", fmt(r.views_7d), fmt(r.posts_7d) + " posts"),
+      tile("Shares · 7 days", fmt(r.shares_7d), "sends drive reach"),
+      tile("Avg watch", r.avg_retention == null ? "—" : Math.round(r.avg_retention * 100) + "%", "of each video's length"),
+      tile("Kept past 3s", r.avg_hold_3s == null ? "—" : Math.round(r.avg_hold_3s * 100) + "%", "didn't swipe away"),
+      tile("Spend · 7 days", "$" + Number(r.spend_7d_usd || 0).toFixed(2), "Higgsfield")));
+    const prose = h("div", {class:"prose"});
+    String(r.summary || "Claude adds a written summary when there's enough data to say something useful.").split(/\n{2,}|\n/).filter(Boolean).forEach(p => prose.append(h("p", {}, p)));
+    const left = h("div", {class:"panel"}, h("h3", {}, "What Claude learned"), prose,
+      ...(Array.isArray(r.changes) && r.changes.length ? [h("h3", {style:"margin-top:14px"}, "Changes for today"), h("ul", {}, r.changes.map(c => h("li", {}, c)))] : []));
+    const top = Array.isArray(r.top_posts) ? r.top_posts : [];
+    const fm = r.by_format && typeof r.by_format === "object" ? Object.entries(r.by_format) : [];
+    const right = h("div", {style:"display:flex;flex-direction:column;gap:22px;min-width:0"},
+      h("div", {class:"panel"}, h("h3", {}, "Followers, last 30 days"), spark(r.followers_history)),
+      h("div", {class:"panel"}, h("h3", {}, "Top videos"),
+        top.length ? h("div", {class:"list"}, top.map(p => h("div", {}, safeUrl(p.permalink) ? h("a", {href: safeUrl(p.permalink), target:"_blank", rel:"noopener", style:"color:var(--accent);font-weight:600"}, p.concept || p.id) : h("b", {}, p.concept || p.id),
+          h("div", {class:"meta"}, h("span", {}, fmt(p.views) + " views"), h("span", {}, "score " + Number(p.score || 0).toFixed(2))))))
+          : h("p", {class:"why"}, "Not enough data yet.")),
+      h("div", {class:"panel"}, h("h3", {}, "By format"),
+        fm.length ? h("div", {class:"tbl"}, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Format"), h("th", {style:"text-align:right"}, "Videos"), h("th", {style:"text-align:right"}, "Score"), h("th", {style:"text-align:right"}, "Median views"))),
+          h("tbody", {}, fm.map(([k, s]) => h("tr", {}, h("td", {}, k.replace(/_/g, " ")), h("td", {class:"n"}, fmt(s.n)), h("td", {class:"n"}, Number(s.mean_score || 0).toFixed(2)), h("td", {class:"n"}, fmt(s.median_views)))))))
+          : h("p", {class:"why"}, "Formats get compared once each has at least one scored video.")));
+    body.append(h("div", {class:"report"}, left, right));
+  }
+  $("#report-pick").addEventListener("change", renderReports);
+
+  function renderAdvice(){
+    const l = $("#advice-list"); l.replaceChildren();
+    const items = [...advice].sort((a,b) => (b.created_at||"").localeCompare(a.created_at||""));
+    if (!items.length) l.append(h("div", {class:"empty"}, "No notes yet. Anything you write here shapes tomorrow's videos."));
+    items.forEach(a => l.append(h("div", {class:"advice-item"},
+      h("div", {class:"meta", style:"margin-bottom:6px"}, h("span", {}, when(a.created_at)), h("span", {class:"state " + (a.status === "applied" ? "s-approved" : "s-pending")}, a.status === "applied" ? "Applied" : "Waiting for tomorrow's plan")),
+      h("p", {}, a.text || ""), a.reply ? h("div", {class:"reply"}, "Claude: " + a.reply) : null)));
+    $("#advice-send").disabled = !canWrite;
+  }
+  $("#advice-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const ta = $("#advice-text"), text = ta.value.trim();
+    if (!text || !db) return;
+    $("#advice-send").disabled = true;
+    try { await db.collection("advice").add({text, created_at: new Date().toISOString(), status: "new"}); ta.value = ""; toast("Sent. Claude reads it before the next plan."); }
+    catch { toast("Couldn't send. Try again."); }
+    finally { $("#advice-send").disabled = !canWrite; }
+  });
+
+  $("#pause-toggle").addEventListener("change", async e => {
+    if (!db) return;
+    const paused = e.target.checked;
+    try { await db.doc("settings/control").set({...control, paused, changed_at: new Date().toISOString()}); toast(paused ? "Posting paused." : "Posting resumed."); }
+    catch { e.target.checked = !paused; toast("Couldn't change it. Try again."); }
+  });
+  function renderControl(){ $("#pause-toggle").checked = !!control.paused; $("#pause-toggle").disabled = !canWrite || !db; }
+
+  function renderAll(){ renderReview(); renderSchedule(); renderReports(); renderAdvice(); renderControl(); }
+  renderAll();
+
+  (async () => {
+    const timer = setTimeout(() => notice("Can't reach the studio's data yet. It will appear when the connection comes back."), 10000);
+    db = await (window.claude?.use?.("db") ?? null);
+    if (!db) { clearTimeout(timer); notice("Open this page in Claude to review videos. Your decisions are saved there."); renderAll(); return; }
+    const user = await (window.claude?.use?.("user") ?? null);
+    if (user) { const w = await user.can("data.write"); if (w === false) { canWrite = false; notice("You can view this board but not change it."); } }
+    const done = () => { clearTimeout(timer); if (!$("#notice").textContent.startsWith("You can")) notice(""); };
+    const onErr = () => { clearTimeout(timer); notice("Lost the connection to the studio's data. Reload the page to reconnect."); };
+    db.collection("videos").onSnapshot(s => { videos = s.docs.map(d => ({id: d.id, ...d.data()})); if (!s.metadata.fromCache) done(); renderReview(); renderSchedule(); }, onErr);
+    db.collection("reports").onSnapshot(s => { reports = s.docs.map(d => ({date: d.id, ...d.data()})); renderReports(); }, onErr);
+    db.collection("advice").onSnapshot(s => { advice = s.docs.map(d => ({id: d.id, ...d.data()})); renderAdvice(); }, onErr);
+    db.doc("settings/control").onSnapshot(s => { control = s.exists ? s.data() : {}; renderControl(); }, onErr);
+    renderAll();
+  })();
+})();
+</script>

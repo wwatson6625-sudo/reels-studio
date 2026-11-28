@@ -1,15 +1,23 @@
-"""Plan queue -> Higgsfield generation -> ffmpeg finish -> host -> Instagram publish."""
+"""Two stages with a human approval in between.
+
+render:  plans/queue.json -> Higgsfield video -> ffmpeg finish -> data/outbox/<id>/{final.mp4,cover.jpg,meta.json}
+         (the agent then uploads them to the Approval Board and marks them "pending")
+publish: an APPROVED video file -> public hosting -> Instagram Reel
+"""
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .common import PLANS, WORK, Store, brand, load_json, now_iso, save_json, settings
+from .common import DATA, PLANS, WORK, Store, brand, load_json, now_iso, save_json, settings
 from . import edit
 
 QUEUE = PLANS / "queue.json"
+OUTBOX = DATA / "outbox"
 REQUIRED = ["id", "format", "concept", "prompt", "caption"]
 
 
@@ -36,7 +44,8 @@ def validate_queue() -> list[str]:
     st, out, seen = Store(), [], set()
     for it in load_queue():
         errs = validate_item(it)
-        if it.get("id") in seen or (st.get(it.get("id", "")) and st.get(it["id"])["status"] == "published"):
+        prev = st.get(it.get("id", ""))
+        if it.get("id") in seen or (prev and prev["status"] in ("published", "rendered")):
             errs.append("duplicate id")
         seen.add(it.get("id"))
         out += [f"{it.get('id')}: {e}" for e in errs]
@@ -66,83 +75,111 @@ def build_args(model_args: dict, it: dict, model: str) -> dict:
     return args
 
 
-def produce_and_post(dry_run: bool = False) -> dict:
-    """Take the next queued idea, make it, post it. One call = one Reel."""
+def _generate(it: dict, rec: dict, work: Path, dry_run: bool) -> Path:
+    raw = work / "raw.mp4"
+    if dry_run:
+        edit._run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=720x1280:d=6:r=24",
+                   "-f", "lavfi", "-i", "sine=f=440:d=6", "-shortest", str(raw)])
+        rec.update(model="dry-run", cost_usd=0, generated_at=now_iso())
+        return raw
+    from .higgsfield import Higgsfield, HiggsfieldError, download
     cfg, st = settings(), Store()
-    queue = load_queue()
-    if not queue:
-        raise SystemExit("Queue is empty: the agent must write plans/queue.json first (see AGENT_PLAYBOOK.md).")
-    it = queue[0]
-    errs = validate_item(it)
-    if errs:
-        raise SystemExit(f"Invalid plan item {it.get('id')}: {errs}")
-    if st.published_last_24h() >= 50:
-        raise SystemExit("Self-imposed safety cap: 50 posts / 24h reached.")
+    hf, h = Higgsfield(), cfg["higgsfield"]
+    last_err = None
+    for model, margs in [(h["primary_model"], h["primary_args"]), (h["fallback_model"], h["fallback_args"])]:
+        args = build_args(margs, it, model)
+        try:
+            cost = hf.estimate(model, args)
+            if cost > cfg["max_cost_per_video_usd"]:
+                last_err = f"{model} estimate ${cost} over per-video cap"
+                continue
+            if st.spent_today_usd() + cost > cfg["daily_budget_usd"]:
+                raise SystemExit(f"Daily budget ${cfg['daily_budget_usd']} would be exceeded.")
+            rid, url = hf.generate_video(model, args, h["poll_timeout_s"], idem=f"{it['id']}-{model}")
+            rec.update(model=model, model_args=args, hf_request_id=rid, hf_video_url=url,
+                       cost_usd=cost, generated_at=now_iso())
+            return download(url, raw)
+        except HiggsfieldError as e:
+            last_err = str(e)
+    raise RuntimeError(f"all models failed: {last_err}")
 
-    rec = {**it, "status": "generating", "slot": current_slot(), "created_at": now_iso(),
-           "trial": bool(it.get("trial"))}
+
+def render_next(dry_run: bool = False) -> dict:
+    """Make the next queued idea into a finished Reel in data/outbox/<id>/. Does NOT post."""
+    st, queue = Store(), load_queue()
+    if not queue:
+        raise SystemExit("Queue is empty: write plans/queue.json first (see AGENT_PLAYBOOK.md).")
+    it = queue[0]
+    if errs := validate_item(it):
+        raise SystemExit(f"Invalid plan item {it.get('id')}: {errs}")
+    rec = {**{k: v for k, v in it.items() if not k.startswith("_")},
+           "status": "generating", "created_at": now_iso(), "trial": bool(it.get("trial"))}
     st.upsert(rec)
     work = WORK / it["id"]
     work.mkdir(parents=True, exist_ok=True)
     try:
-        if dry_run:
-            raw = work / "raw.mp4"
-            edit._run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=720x1280:d=6:r=24",
-                       "-f", "lavfi", "-i", "sine=f=440:d=6", "-shortest", str(raw)])
-            rec.update(model="dry-run", cost_usd=0)
-        else:
-            from .higgsfield import Higgsfield, HiggsfieldError, download
-            hf, h = Higgsfield(), cfg["higgsfield"]
-            last_err = None
-            for model, margs in [(h["primary_model"], h["primary_args"]), (h["fallback_model"], h["fallback_args"])]:
-                args = build_args(margs, it, model)
-                try:
-                    cost = hf.estimate(model, args)
-                    if cost > cfg["max_cost_per_video_usd"]:
-                        last_err = f"{model} estimate ${cost} over per-video cap"
-                        continue
-                    if st.spent_today_usd() + cost > cfg["daily_budget_usd"]:
-                        raise SystemExit(f"Daily budget ${cfg['daily_budget_usd']} would be exceeded; skipping.")
-                    rid, url = hf.generate_video(model, args, h["poll_timeout_s"], idem=f"{it['id']}-{model}")
-                    rec.update(model=model, model_args=args, hf_request_id=rid, cost_usd=cost,
-                               generated_at=now_iso())
-                    break
-                except HiggsfieldError as e:
-                    last_err = str(e)
-            else:
-                raise RuntimeError(f"all models failed: {last_err}")
-            raw = download(url, work / "raw.mp4")
-
-        final = work / "final.mp4"
-        info = edit.finish(raw, final, it.get("hook_text"))
-        cover = edit.cover_frame(final, work / "cover.jpg", at=min(2.5, info["duration"] / 2))
-        rec.update(duration_s=round(info["duration"], 2), status="rendered")
-        st.upsert(rec)
-
-        if dry_run:
-            keep = PLANS.parent / "data" / "dry-run"
-            keep.mkdir(parents=True, exist_ok=True)
-            shutil.copy(final, keep / f"{it['id']}.mp4")
-            rec.update(status="dry_run_ok")
-        else:
-            from .higgsfield import Higgsfield
-            from .instagram import Instagram
-            hf = Higgsfield()
-            video_url = hf.upload(final, "video/mp4")
-            cover_url = hf.upload(cover, "image/jpeg")
-            pub = Instagram().post_reel(video_url, it["caption"], cover_url, trial=rec["trial"])
-            rec.update(status="published", published_at=now_iso(), **pub)
+        raw = _generate(it, rec, work, dry_run)
+        out = OUTBOX / it["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        info = edit.finish(raw, out / "final.mp4", it.get("hook_text"))
+        edit.cover_frame(out / "final.mp4", out / "cover.jpg", at=min(2.5, info["duration"] / 2))
+        rec.update(duration_s=round(info["duration"], 2), status="rendered", rendered_at=now_iso())
+        save_json(out / "meta.json", {k: rec.get(k) for k in (
+            "id", "format", "hook_style", "concept", "hook_text", "caption", "trial", "rationale",
+            "duration_s", "model", "cost_usd", "prompt")})
         st.upsert(rec)
         save_json(QUEUE, queue[1:])
         return rec
     except BaseException as e:
         rec.update(status="failed", error=str(e)[:800])
         st.upsert(rec)
-        # move failed idea to the back once so a transient failure does not block the queue
-        if not it.get("_retried"):
-            save_json(QUEUE, queue[1:] + [{**it, "_retried": True}])
-        else:
-            save_json(QUEUE, queue[1:])
+        rest = queue[1:] + ([{**it, "_retried": True}] if not it.get("_retried") else [])
+        save_json(QUEUE, rest)
         raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def render(n: int, dry_run: bool = False) -> list[dict]:
+    done, errors = [], []
+    for _ in range(n):
+        if not load_queue():
+            break
+        try:
+            done.append(render_next(dry_run))
+        except SystemExit:
+            raise
+        except Exception as e:  # keep going: one bad idea shouldn't sink the batch
+            errors.append(str(e)[:300])
+    if errors:
+        print(json.dumps({"render_errors": errors}, indent=2))
+    return done
+
+
+def publish(pid: str, video: Path, caption: str | None = None, trial: bool | None = None,
+            cover: Path | None = None) -> dict:
+    """Post an approved, finished video. Caption/trial overrides come from the Approval Board."""
+    from .higgsfield import Higgsfield
+    from .instagram import Instagram
+    st = Store()
+    rec = st.get(pid) or {"id": pid}
+    if rec.get("status") == "published":
+        raise SystemExit(f"{pid} is already published: {rec.get('permalink')}")
+    if st.published_last_24h() >= 50:
+        raise SystemExit("Safety cap: 50 posts / 24h.")
+    caption = caption or rec.get("caption")
+    if not caption:
+        raise SystemExit("No caption.")
+    trial = rec.get("trial", False) if trial is None else trial
+    info = edit.probe(video)
+    hf = Higgsfield()
+    video_url = hf.upload(video, "video/mp4")
+    cover_url = None
+    if cover and cover.exists():
+        cover_url = hf.upload(cover, "image/jpeg")
+    pub = Instagram().post_reel(video_url, caption, cover_url, trial=trial)
+    rec.update(status="published", published_at=now_iso(), slot=current_slot(), caption=caption,
+               trial=trial, duration_s=rec.get("duration_s") or round(info["duration"], 2), **pub)
+    st.upsert(rec)
+    shutil.rmtree(OUTBOX / pid, ignore_errors=True)
+    return rec

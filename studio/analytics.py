@@ -132,3 +132,56 @@ def write_learnings() -> str:
     text = "\n".join(lines) + "\n"
     (DATA / "learnings.md").write_text(text)
     return text
+
+
+def write_report(ig=None) -> dict:
+    """Machine-readable daily report (data/report.json) that the agent copies to the Approval Board."""
+    from .common import load_json, save_json
+    posts = score_all()
+    st = Store()
+    pub = st.by_status("published")
+    today = datetime.now(timezone.utc).date().isoformat()
+    hist = load_json(DATA / "followers.json", {})
+    if ig is not None:
+        try:
+            acct = ig.account()
+            hist[today] = acct.get("followers_count")
+            save_json(DATA / "followers.json", hist)
+        except Exception:
+            pass
+    days = sorted(hist)
+    followers = hist[days[-1]] if days else None
+    week_ago = next((hist[d] for d in days if d >= _days_ago(7)), None)
+    recent = [p for p in pub if p.get("published_at", "") >= _days_ago(7)]
+    def tot(ps, k):
+        return sum((p.get("metrics") or {}).get(k) or 0 for p in ps)
+    feats = [p["features"] for p in posts if p.get("features")]
+    def avg(k):
+        return round(sum(f[k] for f in feats) / len(feats), 4) if feats else None
+    top = sorted(posts, key=lambda p: -p["score"])[:3]
+    report = {
+        "date": today,
+        "followers": followers,
+        "followers_7d_change": (followers - week_ago) if followers is not None and week_ago is not None else None,
+        "posts_total": len(pub),
+        "posts_7d": len(recent),
+        "views_7d": tot(recent, "views"),
+        "shares_7d": tot(recent, "shares"),
+        "likes_7d": tot(recent, "likes"),
+        "avg_retention": avg("retention"),
+        "avg_send_rate": avg("send_rate"),
+        "avg_hold_3s": avg("hold"),
+        "spend_7d_usd": round(sum(float(p.get("cost_usd") or 0) for p in st.posts
+                                  if (p.get("generated_at") or "") >= _days_ago(7)), 2),
+        "top_posts": [{"id": p["id"], "views": p["features"]["views"], "score": p["score"],
+                       "permalink": p.get("permalink"), "concept": p["concept"][:90]} for p in top],
+        "by_format": arm_stats(posts, "format") if posts else {},
+        "followers_history": [{"date": d, "followers": hist[d]} for d in days[-30:]],
+    }
+    save_json(DATA / "report.json", report)
+    return report
+
+
+def _days_ago(n: int) -> str:
+    from datetime import timedelta
+    return (datetime.now(timezone.utc) - timedelta(days=n)).date().isoformat()

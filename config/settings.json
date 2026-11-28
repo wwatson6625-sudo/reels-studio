@@ -1,7 +1,14 @@
 {
-  "ids": {"IG_USER_ID": ""},
+  "board_url": "https://claude.ai/artifact/6xrNofE5SeANKNHnrwVQJ2",
+  "ids": {
+    "IG_USER_ID": ""
+  },
   "posts_per_day": 3,
-  "post_slots_local": ["11:30", "16:30", "20:30"],
+  "post_slots_local": [
+    "11:30",
+    "16:30",
+    "20:30"
+  ],
   "timezone": "America/New_York",
   "explore_share": 0.3,
   "trial_reel_share": 0.25,
@@ -9,9 +16,16 @@
   "max_cost_per_video_usd": 4.0,
   "higgsfield": {
     "primary_model": "bytedance/seedance-2.5/text-to-video",
-    "primary_args": {"aspect_ratio": "9:16", "resolution": "1080p", "generate_audio": true},
+    "primary_args": {
+      "aspect_ratio": "9:16",
+      "resolution": "1080p",
+      "generate_audio": true
+    },
     "fallback_model": "kling-video/v3.0/std/text-to-video",
-    "fallback_args": {"aspect_ratio": "9:16", "sound": "on"},
+    "fallback_args": {
+      "aspect_ratio": "9:16",
+      "sound": "on"
+    },
     "poll_timeout_s": 1200
   },
   "instagram": {
@@ -22,5 +36,6 @@
   "analytics": {
     "min_age_hours": 24,
     "mature_age_hours": 72
-  }
+  },
+  "make_time_local": "08:10"
 }
