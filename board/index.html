@@ -42,6 +42,13 @@ section{padding-top:28px}
 h2{font:700 28px/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
 .sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.prompt{font:13px/1.5 var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;margin:0}
+.recipe{display:flex;flex-wrap:wrap;gap:6px}
+.recipe span{font:600 12px var(--mono);background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 9px}
+.drop{display:flex;flex-direction:column;gap:6px;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted)}
+.drop.busy{opacity:.6}
+.steps{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
+.subhead{font:700 19px var(--display);margin:6px 0 12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .phone{position:relative;aspect-ratio:9/16;max-width:100%;background:#000;max-height:560px}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
@@ -101,7 +108,7 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
 </style>
 
 <header class="top"><div class="wrap"><div class="bar">
-  <div class="brand"><h1>Physics Off</h1><span>studio · @physics.off</span></div>
+  <div class="brand"><h1>Physics Off</h1><span>studio · @physicsoff.daily</span></div>
   <nav aria-label="Sections">
     <a href="#review" data-tab="review">Review <span class="count" id="c-review" hidden>0</span></a>
     <a href="#schedule" data-tab="schedule">Schedule</a>
@@ -116,8 +123,8 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
 
   <section id="v-review" data-view="review">
     <div class="sec-head"><div>
-      <h2>Ready for review</h2>
-      <p class="sub">Watch each video, edit the caption if you want, then approve it, ask for changes, or reject it. Only approved videos get posted, one per slot at 11:30, 4:30 and 8:30 ET.</p>
+      <h2>Today's videos</h2>
+      <p class="sub">Make each prompt in Higgsfield and upload the clip. Then watch it, edit the caption if you want, and approve it. Only approved videos get posted, one per slot at 11:30, 4:30 and 8:30 ET. Claude adds the hook text when it posts.</p>
     </div></div>
     <div class="grid" id="review-grid"></div>
   </section>
@@ -176,7 +183,8 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
   const when = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); };
   const safeUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
   const blob = id => typeof id === "string" && /^[0-9a-f]{32}$/.test(id) ? "/_blob/" + id : null;
-  const STATE_LABEL = {pending:"Needs review", approved:"Approved", changes:"Changes asked", rejected:"Rejected", posted:"Posted", failed:"Failed"};
+  let assets = null;
+  const STATE_LABEL = {needs_clip:"Needs your clip", pending:"Needs review", approved:"Approved", changes:"Changes asked", rejected:"Rejected", posted:"Posted", failed:"Failed"};
 
   let toastT;
   function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
@@ -246,13 +254,58 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
       h("div", {class:"actions"}, link ? h("a", {href: link, target:"_blank", rel:"noopener"}, "Open on Instagram") : null, actions));
   }
 
+  async function copyText(text, btn){
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy prompt", 1800); }
+    catch { toast("Couldn't copy. Select the prompt text and copy it by hand."); }
+  }
+  async function uploadClip(v, file, box){
+    if (!assets) { toast("Uploading needs edit access to this board."); return; }
+    if (!/^video\//.test(file.type)) { toast("That isn't a video file. Download the MP4 from Higgsfield and pick that."); return; }
+    if (file.size > 20 * 1024 * 1024) { toast("That file is over 20 MB. Download it from Higgsfield at 720p or 1080p, not 4K."); return; }
+    box.classList.add("busy"); box.querySelector("span").textContent = "Uploading…";
+    try {
+      const a = await assets.upload(file);
+      await db.doc("videos/" + v.id).update({asset_id: a.id, clip_uploaded_at: new Date().toISOString(), status: "pending"});
+      toast("Clip added. Watch it below, then approve.");
+    } catch (e) {
+      box.classList.remove("busy"); box.querySelector("span").textContent = "Choose the clip you made";
+      toast(e && e.code === "quota_exceeded" ? "The board's storage is full. Ask Claude to clear posted videos." : "Upload failed. Try again.");
+    }
+  }
+  function clipCard(v){
+    const inputId = "clip-" + v.id;
+    const copyBtn = h("button", {type:"button", onclick: () => copyText(v.prompt || "", copyBtn)}, "Copy prompt");
+    const input = h("input", {type:"file", id: inputId, accept:"video/mp4,video/quicktime,video/*", hidden: true});
+    const box = h("label", {class:"drop", for: inputId}, h("b", {style:"color:var(--ink)"}, "Upload the clip"), h("span", {}, "Choose the clip you made"));
+    input.addEventListener("change", () => { if (input.files[0]) uploadClip(v, input.files[0], box); });
+    const r = v.recipe || {};
+    return h("article", {class:"card"},
+      h("div", {class:"body"},
+        h("div", {class:"meta"}, stateChip("needs_clip"), h("span", {}, (v.format || "").replace(/_/g, " "))),
+        h("p", {class:"concept"}, v.concept || v.id),
+        h("div", {class:"recipe"}, h("span", {}, r.model || "Kling or Seedance"), h("span", {}, r.aspect || "9:16"), h("span", {}, (r.seconds || v.duration || 8) + "s"), h("span", {}, r.sound === false ? "sound off" : "sound on")),
+        h("label", {class:"lbl"}, "Prompt"), h("pre", {class:"prompt"}, v.prompt || ""),
+        h("div", {class:"actions"}, copyBtn),
+        h("ol", {class:"steps"}, h("li", {}, "Paste the prompt into Higgsfield video with the settings above."), h("li", {}, "If the first result looks off, generate again. Pick the best one."), h("li", {}, "Download the MP4 and upload it here.")),
+        assets === null && db ? h("p", {class:"why"}, "Uploading needs edit access to this board.") : null,
+        box, input));
+  }
   function renderReview(){
-    const pend = videos.filter(v => v.status === "pending").sort((a,b) => (a.created_at||"").localeCompare(b.created_at||""));
-    const c = $("#c-review"); c.textContent = pend.length; c.hidden = !pend.length;
+    const byDate = (a,b) => (a.created_at||"").localeCompare(b.created_at||"");
+    const need = videos.filter(v => v.status === "needs_clip").sort(byDate);
+    const pend = videos.filter(v => v.status === "pending").sort(byDate);
+    const c = $("#c-review"); c.textContent = need.length + pend.length; c.hidden = !(need.length + pend.length);
     const g = $("#review-grid"); g.replaceChildren();
-    if (!pend.length) g.append(h("div", {class:"empty"}, h("b", {}, "Nothing to review right now. "),
-      "Each morning Claude makes the day's 3 videos and they show up here. Approve them before 11:30 ET to keep all three posting slots filled."));
-    else pend.forEach(v => g.append(reviewCard(v)));
+    if (!need.length && !pend.length) { g.append(h("div", {class:"empty"}, h("b", {}, "Nothing to do right now. "),
+      "Each morning Claude adds the day's 3 video prompts here. Make them in Higgsfield, upload them, and approve them before 11:30 ET to fill all three posting slots.")); return; }
+    if (need.length) {
+      g.append(h("h3", {class:"subhead", style:"grid-column:1/-1"}, "1. Make these in Higgsfield"));
+      need.forEach(v => g.append(clipCard(v)));
+    }
+    if (pend.length) {
+      g.append(h("h3", {class:"subhead", style:"grid-column:1/-1"}, need.length ? "2. Watch and approve" : "Watch and approve"));
+      pend.forEach(v => g.append(reviewCard(v)));
+    }
   }
   function renderSchedule(){
     const next = videos.filter(v => v.status === "approved").sort((a,b) => (a.decided_at||"").localeCompare(b.decided_at||""));
@@ -354,6 +407,7 @@ select{font:14px var(--body);background:var(--surface);color:var(--ink);border:1
   (async () => {
     const timer = setTimeout(() => notice("Can't reach the studio's data yet. It will appear when the connection comes back."), 10000);
     db = await (window.claude?.use?.("db") ?? null);
+    assets = await (window.claude?.use?.("assets") ?? null);
     if (!db) { clearTimeout(timer); notice("Open this page in Claude to review videos. Your decisions are saved there."); renderAll(); return; }
     const user = await (window.claude?.use?.("user") ?? null);
     if (user) { const w = await user.can("data.write"); if (w === false) { canWrite = false; notice("You can view this board but not change it."); } }

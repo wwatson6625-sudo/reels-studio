@@ -2,7 +2,7 @@
 
 Scheduled Claude sessions run this studio. Two kinds of run:
 
-- **MAKE run**, once a day at about 8:10 ET: learn, then report, research, plan, render 3 videos, and send them to the Approval Board.
+- **MAKE run**, once a day at about 8:10 ET: learn, then report, research, and plan 3 videos. Put them on the Approval Board, as finished renders in `api` mode or as prompts for the owner to make in `manual` mode.
 - **POST run** at 11:30, 16:30 and 20:30 ET: post one **approved** video, if there is one.
 
 Nothing is ever posted without the owner's approval on the board.
@@ -59,7 +59,12 @@ If Higgsfield or Instagram is unauthorized or unreachable, write the error to `d
    - About 25% `"trial": true` (new or risky ideas go to non-followers first).
 
    Then run `python -m studio validate`.
-8. **Render.** Run `python -m studio render 3`. Rendered videos land in `data/outbox/<id>/`
+8. **Render.** If `settings.generation_mode` is `"manual"` (the owner makes clips in the Higgsfield app
+   with their plan credits), skip rendering. For each of the first 3 queue items, set `videos/<id>` with
+   `status: "needs_clip"`, `prompt`, `recipe` (= `settings.manual_recipe`), `concept`, `format`, `hook_text`,
+   `caption`, `trial`, `rationale`, `duration`, `created_at`. Add each to `data/posts.json` as
+   `status: "awaiting_clip"`, remove them from the queue, and go to step 10.
+   Otherwise (`"api"`), run `python -m studio render 3`. Rendered videos land in `data/outbox/<id>/`
    (`final.mp4`, `cover.jpg`, `meta.json`).
 9. **Send for approval.** For each outbox folder:
    - Upload `final.mp4` and `cover.jpg` with the Artifact tool (`url` = board_url, `asset: true`, `file_paths`).
@@ -73,9 +78,12 @@ If Higgsfield or Instagram is unauthorized or unreachable, write the error to `d
 
 1. If `settings/control.paused` is true, stop. (Commit nothing.)
 2. Query `videos` where `status == "approved"`. Pick the one with the oldest `decided_at`. If there is none, stop.
-3. Download the video and cover: Artifact `read` with `url` = board_url and `path` = asset id (once each).
-4. Write the board's `caption` to a temp file, then run
-   `python -m studio publish <id> <video path> --caption-file <tmp> --cover <cover path> [--trial|--no-trial]`.
+3. Download the video, and the cover if there is one: Artifact `read` with `url` = board_url and `path` = asset id.
+4. Write the board's `caption` to a temp file, then run one of these:
+   - Finished render (has `cover_asset_id`):
+     `python -m studio publish <id> <video> --caption-file <tmp> --cover <cover> [--trial|--no-trial]`
+   - Owner-uploaded clip (no `cover_asset_id`), which formats it and adds the hook text:
+     `python -m studio publish <id> <clip> --raw --hook "<hook_text>" --caption-file <tmp> [--trial|--no-trial]`
 5. On success, update `videos/<id>`: `status: "posted"`, `posted_at`, `permalink`.
    Then delete both assets from the board's asset store to free space; the post lives on Instagram now.
    On failure, set `status: "failed"` and `error`. If the cause is transient (timeout, 5xx), set it back to

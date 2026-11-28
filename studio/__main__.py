@@ -5,8 +5,8 @@
   mix [N]                     recommended format mix for the next N videos (bandit)
   validate                    check plans/queue.json
   render [N] [--dry-run]      make the next N queued videos into data/outbox/<id>/ (no posting)
-  publish ID FILE [--caption-file F] [--trial|--no-trial] [--cover FILE]
-                              post an APPROVED video to Instagram
+  publish ID FILE [--caption-file F] [--trial|--no-trial] [--cover FILE] [--raw [--hook TEXT]]
+                              post an APPROVED video to Instagram (--raw: format an uploaded clip first)
   avatar PROMPT               generate a profile picture with Higgsfield SOUL
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ def main(argv: list[str]) -> int:
         trial = True if "--trial" in argv else False if "--no-trial" in argv else None
         cover = _opt(argv, "--cover")
         rec = publish(argv[1], Path(argv[2]), Path(cap_file).read_text().strip() if cap_file else None,
-                      trial, Path(cover) if cover else None)
+                      trial, Path(cover) if cover else None, raw="--raw" in argv, hook_text=_opt(argv, "--hook"))
         print(json.dumps({k: rec.get(k) for k in ("id", "status", "media_id", "permalink", "trial")}, indent=2))
         return 0
     if cmd == "analyze":

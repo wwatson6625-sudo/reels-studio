@@ -1,4 +1,5 @@
 {
+  "generation_mode": "manual",
   "board_url": "https://claude.ai/artifact/6xrNofE5SeANKNHnrwVQJ2",
   "ids": {
     "IG_USER_ID": "17841451208785995"
@@ -38,5 +39,11 @@
     "min_age_hours": 24,
     "mature_age_hours": 72
   },
-  "make_time_local": "08:10"
+  "make_time_local": "08:10",
+  "manual_recipe": {
+    "model": "Kling 3.0 or Seedance",
+    "aspect": "9:16",
+    "seconds": 8,
+    "sound": true
+  }
 }

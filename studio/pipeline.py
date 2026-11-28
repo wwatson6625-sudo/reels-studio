@@ -156,9 +156,21 @@ def render(n: int, dry_run: bool = False) -> list[dict]:
     return done
 
 
+def finish_raw(pid: str, raw: Path, hook_text: str | None) -> tuple[Path, Path]:
+    """Format an uploaded clip (e.g. made by hand in the Higgsfield app) into a finished Reel + cover."""
+    out = OUTBOX / pid
+    out.mkdir(parents=True, exist_ok=True)
+    info = edit.finish(raw, out / "final.mp4", hook_text)
+    edit.cover_frame(out / "final.mp4", out / "cover.jpg", at=min(2.5, info["duration"] / 2))
+    return out / "final.mp4", out / "cover.jpg"
+
+
 def publish(pid: str, video: Path, caption: str | None = None, trial: bool | None = None,
-            cover: Path | None = None) -> dict:
-    """Post an approved, finished video. Caption/trial overrides come from the Approval Board."""
+            cover: Path | None = None, raw: bool = False, hook_text: str | None = None) -> dict:
+    """Post an approved video. Caption/trial overrides come from the Approval Board.
+    raw=True: the file is an unedited clip; format it and burn in the hook text first."""
+    if raw:
+        video, cover = finish_raw(pid, video, hook_text)
     from .higgsfield import Higgsfield
     from .instagram import Instagram
     st = Store()
